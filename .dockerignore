@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+.next
+**/dist
+**/.turbo
+.git
+.env
+.env.*
+coverage
+**/*.tsbuildinfo
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+README.md

@@ -1,0 +1,11 @@
+{
+  "name": "@taskforge/config",
+  "version": "1.0.0",
+  "description": "",
+  "main": "tsconfig.base.json",
+  "scripts": {},
+  "license": "ISC",
+  "dependencies": {
+    "@taskforge/database": "^1.0.0"
+  }
+}

@@ -1,0 +1,229 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================
+// Enums
+// ============================================
+
+enum UserRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+enum MemberRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum Visibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum TaskStatus {
+  BACKLOG
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  DONE
+}
+
+enum TaskPriority {
+  URGENT
+  HIGH
+  MEDIUM
+  LOW
+  NONE
+}
+
+// ============================================
+// User — Identity & Access
+// ============================================
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  avatarUrl String?  @map("avatar_url")
+  role      UserRole @default(MEMBER)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  ownedProjects Project[] @relation("ProjectOwner")
+  assignedTasks Task[]    @relation("TaskAssignee")
+  comments      Comment[]
+  memberships   Member[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+// ============================================
+// Team & Membership
+// ============================================
+
+model Team {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  projects Project[]
+  members  Member[]
+
+  @@map("teams")
+}
+
+model Member {
+  id        String     @id @default(cuid())
+  role      MemberRole @default(MEMBER)
+  userId    String     @map("user_id")
+  teamId    String     @map("team_id")
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+  team Team @relation(fields: [teamId], references: [id])
+
+  @@unique([userId, teamId])
+  @@map("members")
+}
+
+// ============================================
+// Project
+// ============================================
+
+model Project {
+  id          String     @id @default(cuid())
+  name        String
+  slug        String     @unique
+  description String?
+  visibility  Visibility @default(PRIVATE)
+  ownerId     String     @map("owner_id")
+  teamId      String     @map("team_id")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  owner  User   @relation("ProjectOwner", fields: [ownerId], references: [id])
+  team   Team   @relation(fields: [teamId], references: [id])
+  boards Board[]
+
+  @@index([ownerId])
+  @@index([teamId])
+  @@map("projects")
+}
+
+// ============================================
+// Board & Column (Kanban)
+// ============================================
+
+model Board {
+  id        String   @id @default(cuid())
+  name      String
+  projectId String   @map("project_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  project Project  @relation(fields: [projectId], references: [id])
+  columns Column[]
+
+  @@map("boards")
+}
+
+model Column {
+  id      String @id @default(cuid())
+  name    String
+  order   Int    @default(0)
+  boardId String @map("board_id")
+
+  board Board  @relation(fields: [boardId], references: [id])
+  tasks Task[]
+
+  @@map("columns")
+}
+
+// ============================================
+// Task
+// ============================================
+
+model Task {
+  id          String       @id @default(cuid())
+  title       String
+  description String?
+  status      TaskStatus   @default(BACKLOG)
+  priority    TaskPriority @default(MEDIUM)
+  order       Int          @default(0)
+  dueDate     DateTime?    @map("due_date")
+  columnId    String       @map("column_id")
+  assigneeId  String?      @map("assignee_id")
+  deletedAt   DateTime?    @map("deleted_at")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  column   Column    @relation(fields: [columnId], references: [id])
+  assignee User?     @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  comments Comment[]
+  labels   Label[]   @relation("TaskLabels")
+
+  @@index([columnId])
+  @@index([assigneeId])
+  @@index([status])
+  @@map("tasks")
+}
+
+// ============================================
+// Label (N:N with Task)
+// ============================================
+
+model Label {
+  id        String   @id @default(cuid())
+  name      String
+  color     String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tasks Task[] @relation("TaskLabels")
+
+  @@map("labels")
+}
+
+// ============================================
+// Comment
+// ============================================
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  taskId    String   @map("task_id")
+  authorId  String   @map("author_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  task   Task @relation(fields: [taskId], references: [id])
+  author User @relation(fields: [authorId], references: [id])
+
+  @@map("comments")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  type      String
+  message   String
+  read      Boolean  @default(false)
+  metadata  Json?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+  @@index([userId, createdAt])
+}

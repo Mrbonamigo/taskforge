@@ -1,0 +1,23 @@
+{
+  "name": "taskforge",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "cd apps/api && npx tsx watch src/index.ts",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "prepare": "husky install || true"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.4.0"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^20.4.2",
+    "@commitlint/config-conventional": "^20.4.2",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.2.7"
+  }
+}
